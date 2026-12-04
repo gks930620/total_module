@@ -1,6 +1,14 @@
 package com.businesscard.common.config;
 
+import com.businesscard.auth.config.KakaoWebLoginConfig;
+import com.businesscard.auth.service.KakaoOAuth2UserService;
+import com.businesscard.auth.support.CookieOAuth2AuthorizationRequestRepository;
+import com.businesscard.auth.support.KakaoLoginHandlers;
 import com.businesscard.common.security.JwtAuthenticationFilter;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -59,6 +67,12 @@ public class SecurityConfig {
             "frame-ancestors 'self'");
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final OAuth2AuthorizationRequestResolver kakaoAuthorizationRequestResolver;
+    private final CookieOAuth2AuthorizationRequestRepository oauthStateRepository;
+    private final OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> kakaoTokenClient;
+    private final KakaoOAuth2UserService kakaoOAuth2UserService;
+    private final OAuth2AuthorizedClientRepository kakaoAuthorizedClientRepository;
+    private final KakaoLoginHandlers kakaoLoginHandlers;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -69,6 +83,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
+                // 라이브러리 기본 /logout 은 우리 쿠키를 지우지 않는다 — 로그아웃은 POST /api/auth/logout 하나뿐이다.
+                .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .headers(headers -> headers
@@ -100,8 +116,24 @@ public class SecurityConfig {
                         // 평생 이용권 가격 — 첫 화면(로그인 전) 요금 안내용. 가격·판매 여부만 담겨 있다.
                         .requestMatchers(HttpMethod.GET, "/api/billing/web/lifetime").permitAll()
                         .requestMatchers("/api/**").authenticated()
-                        // 웹앱 화면·정적 파일·/uploads/** — 화면 자체는 공개다(데이터는 API 가 지킨다).
+                        // 웹앱 화면·정적 파일·/uploads/**·카카오 로그인 시작(/oauth2/authorization/kakao)과
+                        // 콜백(/login/oauth2/code/kakao) — 화면 자체는 공개다(데이터는 API 가 지킨다).
                         .anyRequest().permitAll())
+                // 웹 카카오 로그인 — 스프링 시큐리티 oauth2Login. 설계 웹앱_전환_설계.md §3-4.
+                // 세션을 쓰지 않는다: state 는 쿠키(CookieOAuth2AuthorizationRequestRepository),
+                // 카카오 토큰은 보관하지 않고(kakaoAuthorizedClientRepository) 우리 JWT 쿠키로 바꾼다(KakaoLoginHandlers).
+                .oauth2Login(oauth -> oauth
+                        // 라이브러리 기본 로그인 페이지(/login)를 만들지 않는다 — 로그인 화면은 웹앱 첫 화면이다.
+                        .loginPage("/")
+                        .authorizationEndpoint(endpoint -> endpoint
+                                .baseUri(KakaoWebLoginConfig.AUTHORIZATION_BASE_URI)
+                                .authorizationRequestResolver(kakaoAuthorizationRequestResolver)
+                                .authorizationRequestRepository(oauthStateRepository))
+                        .tokenEndpoint(token -> token.accessTokenResponseClient(kakaoTokenClient))
+                        .userInfoEndpoint(userInfo -> userInfo.userService(kakaoOAuth2UserService))
+                        .authorizedClientRepository(kakaoAuthorizedClientRepository)
+                        .successHandler(kakaoLoginHandlers)
+                        .failureHandler(kakaoLoginHandlers))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

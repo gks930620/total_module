@@ -42,7 +42,8 @@
 	<string>Take a photo to use as your business card image.</string>
 
 	<!-- 카카오 로그인 — 카카오톡 앱으로 넘어갔다가 돌아오는 콜백 주소.
-	     스킴은 "kakao" + 네이티브 앱 키(카카오 앱 ID 1315157). Android 매니페스트와 같은 값이다. -->
+	     스킴은 "kakao" + 네이티브 앱 키. 키는 앱의 .env(KAKAO_NATIVE_APP_KEY)에서 온다 —
+	     ios/Flutter/Debug·Release.xcconfig 가 .env 를 읽어 들인다. Android 매니페스트와 같은 값이다. -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -52,7 +53,7 @@
 			<string>kakao</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>kakao7a62538fff918f35a41aa2db46c1fcbc</string>
+				<string>kakao$(KAKAO_NATIVE_APP_KEY)</string>
 			</array>
 		</dict>
 	</array>

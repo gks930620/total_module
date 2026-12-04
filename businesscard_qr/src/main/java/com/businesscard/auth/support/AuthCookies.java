@@ -3,6 +3,7 @@ package com.businesscard.auth.support;
 import com.businesscard.auth.dto.AuthTokenResponse;
 import com.businesscard.common.security.JwtTokenProvider;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Arrays;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -36,8 +37,8 @@ public class AuthCookies {
     /** 카카오 로그인 왕복 동안만 사는 CSRF 방지값. */
     public static final String OAUTH_STATE = "bq_oauth_state";
 
-    /** state 쿠키는 카카오 콜백 경로에만 실린다. */
-    private static final String OAUTH_STATE_PATH = "/api/auth/kakao";
+    /** state 쿠키는 카카오 콜백 경로에만 실린다(KakaoWebLoginController.CALLBACK_PATH). */
+    private static final String OAUTH_STATE_PATH = "/login/oauth2/code/kakao";
 
     /**
      * 로그인 한 번(동의 화면에서 머무는 시간)이면 충분하다.
@@ -70,6 +71,16 @@ public class AuthCookies {
                 .header(HttpHeaders.SET_COOKIE, accessCookie(tokens.getAccessToken()).toString())
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(tokens.getRefreshToken()).toString())
                 .body(body);
+    }
+
+    /** {@link #attach} 의 서블릿 응답판 — 스프링 시큐리티 처리기(웹 카카오 로그인 성공)에서 쓴다. */
+    public void writeSession(HttpServletResponse response, AuthTokenResponse tokens) {
+        write(response, accessCookie(tokens.getAccessToken()));
+        write(response, refreshCookie(tokens.getRefreshToken()));
+    }
+
+    public void write(HttpServletResponse response, ResponseCookie cookie) {
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
     /** 두 쿠키를 즉시 만료시킨다(Max-Age=0). 로그아웃·탈퇴에서 쓴다. */

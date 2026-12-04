@@ -28,6 +28,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-security'
+    // 웹 카카오 로그인(oauth2Login). 2026-12 사용자 결정 — 직접 구현을 표준 라이브러리로 교체
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.3.0'
     implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
@@ -52,8 +54,8 @@ dependencies {
 // Spring 이 같은 오리진에서 서빙한다(CORS 없음, SameSite=Strict 세션 쿠키가 그대로 실린다).
 //
 // ⚠️ 환경 무관 빌드 가드: node/npm 이 PATH 에 있을 때만 프론트를 빌드한다.
-// Dockerfile 은 JDK 이미지라 node 가 없다 — 그때는 **커밋된 static 산출물**을 그대로 쓴다.
-// 그래서 프론트를 고치면 로컬에서 빌드해 static/ 까지 커밋해야 배포에 반영된다.
+// 루트 Dockerfile 빌더와 CI 에는 node 가 있어서 배포 이미지는 항상 frontend/ 소스로부터 빌드된다.
+// node 가 없는 환경에서만 커밋된 static 산출물을 그대로 쓴다(폴백).
 def frontendDir = file("${projectDir}/frontend")
 def frontendBuildDir = file("${frontendDir}/dist")
 def staticDir = file("${projectDir}/src/main/resources/static")

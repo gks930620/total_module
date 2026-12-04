@@ -15,6 +15,9 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": backend,
+      // 카카오 웹 로그인 콜백(KakaoWebLoginController)
+      "/login/oauth2": backend,
+      "/oauth2": backend,
       "/uploads": backend,
       "/manifest.webmanifest": backend,
     },

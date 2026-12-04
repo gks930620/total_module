@@ -20,6 +20,18 @@ val keystoreProperties = Properties().apply {
 }
 val hasReleaseKeystore = keystorePropertiesFile.exists()
 
+// 카카오 네이티브 앱 키 — 앱의 .env(KAKAO_NATIVE_APP_KEY) 하나만 고치면 되도록 여기서 읽어
+// 매니페스트의 콜백 스킴(kakao{키})에 넣는다. 키를 코드에 박아 두면 카카오 앱을 바꿀 때 세 군데를 고쳐야 했다.
+// .env 는 저장소에 없다(gitignore) — CI 는 워크플로가 secrets.APP_ENV_FILE 로 만든다.
+val kakaoNativeAppKey: String = rootProject.file("../.env").takeIf { it.exists() }
+    ?.readLines()
+    ?.map { it.trim() }
+    ?.firstOrNull { it.startsWith("KAKAO_NATIVE_APP_KEY=") }
+    ?.substringAfter("=")
+    ?.trim()
+    ?.trim('"')
+    .orEmpty()
+
 android {
     namespace = "kr.co.businesscardqr.app"
     compileSdk = flutter.compileSdkVersion
@@ -43,6 +55,11 @@ android {
         versionName = flutter.versionName
         // 앱 이름은 res/values/strings.xml (기본 영어) + values-ko (한국어) 에서 온다.
         resourceConfigurations += listOf("en", "ko", "ja", "zh", "es", "de")
+        if (kakaoNativeAppKey.isEmpty()) {
+            // 키 없이 빌드하면 카카오 로그인이 조용히 깨진다(콜백 스킴이 "kakao" 가 된다) — 빌드에서 멈춘다.
+            throw GradleException("businesscard_qr_app/.env 에 KAKAO_NATIVE_APP_KEY 가 없다 (카카오 개발자센터 > 앱 키 > 네이티브 앱 키)")
+        }
+        manifestPlaceholders["kakaoNativeAppKey"] = kakaoNativeAppKey
     }
 
     signingConfigs {

@@ -40,17 +40,6 @@ public class AuthService {
     }
 
     /**
-     * 웹 로그인 — 카카오 인가 코드로 로그인한다.
-     *
-     * <p>코드를 토큰으로 바꾸는 것만 다르고, 그 뒤는 앱 로그인({@link #loginWithKakaoAccessToken})과
-     * <b>완전히 같은 길</b>을 탄다. 그래야 토큰 출처 검증·사용자 동기화 규칙이 채널마다 갈라지지 않는다.
-     */
-    public AuthTokenResponse loginWithKakaoCode(String code, String redirectUri) {
-        String kakaoAccessToken = kakaoApiClient.exchangeCode(code, redirectUri);
-        return loginWithKakaoAccessToken(kakaoAccessToken);
-    }
-
-    /**
      * 리프레시 토큰으로 새 액세스/리프레시 토큰을 발급한다(회전 방식).
      * 유효한 refresh 타입 토큰 + 실제 존재하는 사용자여야 한다.
      *
